@@ -1,27 +1,36 @@
 using UnityEngine;
 
-public class Camera: MonoBehaviour {
+public class ThirdPersonCamera: MonoBehaviour {
   [Header("Target")]
   [SerializeField] private Transform target;
 
   [Header("Camera Settings")]
   [SerializeField] private float distance = 15f;
   [SerializeField] private float yOffset = 5f;
+  [SerializeField] private float lookAhead = 10f;
   [SerializeField] private float smoothSpeed = 5f;
 
-  private Vector3 velocity;
+  private Quaternion rotation;
+
+  void Start() {
+    if (target != null)
+      rotation = target.rotation;
+  }
 
   void LateUpdate() {
     if (target == null)
       return;
-    Vector3 position =
-      target.position - target.forward * distance + target.up * yOffset;
-    transform.position = Vector3.SmoothDamp(
-      transform.position,
-      position,
-      ref velocity,
-      1f / smoothSpeed
+    rotation = Quaternion.Slerp(
+      rotation,
+      target.rotation,
+      1f - Mathf.Exp(-smoothSpeed * Time.deltaTime)
     );
-    transform.LookAt(target.position);
+    transform.position =
+      target.position + rotation * new Vector3(0f, yOffset, -distance);
+    Vector3 focus = target.position + rotation * Vector3.forward * lookAhead;
+    transform.rotation = Quaternion.LookRotation(
+      focus - transform.position,
+      rotation * Vector3.up
+    );
   }
 }
